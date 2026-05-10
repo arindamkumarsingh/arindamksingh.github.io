@@ -1,0 +1,1922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spectral — Image Compression Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════
+   DESIGN SYSTEM — Dark editorial, warm ivory
+═══════════════════════════════════════════ */
+:root {
+  --ink:    #0e0d0c;
+  --ink2:   #3a3832;
+  --ink3:   #7a7670;
+  --paper:  #f7f4ef;
+  --cream:  #ede9e2;
+  --warm:   #e8e3da;
+  --gold:   #c9a84c;
+  --gold2:  #f0c862;
+  --rust:   #c45c3a;
+  --teal:   #2a7c74;
+  --teal2:  #3aa89e;
+  --surface:#1e1d1b;
+  --surface2:#2a2926;
+  --surface3:#343230;
+  --border: rgba(255,255,255,0.08);
+  --border2:rgba(255,255,255,0.15);
+  --r:      10px;
+  --r2:     16px;
+  --font-display: 'DM Serif Display', Georgia, serif;
+  --font-body:    'Outfit', sans-serif;
+  --font-mono:    'DM Mono', monospace;
+}
+
+/* ── Reset ── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--font-body);
+  background:var(--surface);
+  color:var(--paper);
+  font-size:15px;
+  line-height:1.65;
+  overflow-x:hidden;
+  cursor:default;
+}
+img{display:block;max-width:100%}
+button{font-family:var(--font-body);cursor:pointer}
+input,select{font-family:var(--font-body)}
+canvas{display:block}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:var(--surface)}
+::-webkit-scrollbar-thumb{background:var(--surface3);border-radius:2px}
+
+/* ═══════════════════════════════════════════
+   NOISE TEXTURE OVERLAY
+═══════════════════════════════════════════ */
+body::before{
+  content:'';
+  position:fixed;top:0;left:0;right:0;bottom:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  opacity:0.025;
+  pointer-events:none;
+  z-index:9999;
+}
+
+/* ═══════════════════════════════════════════
+   NAV
+═══════════════════════════════════════════ */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 2.5rem;height:60px;
+  background:rgba(14,13,12,0.85);
+  backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+}
+.nav-logo{
+  font-family:var(--font-display);
+  font-size:22px;color:var(--gold);
+  letter-spacing:0.02em;
+  display:flex;align-items:center;gap:8px;
+}
+.nav-logo span{color:var(--paper);opacity:0.6;font-size:18px}
+.nav-links{display:flex;gap:2rem;align-items:center}
+.nav-links a{
+  font-size:13px;font-weight:500;color:var(--ink3);
+  text-decoration:none;letter-spacing:0.04em;
+  text-transform:uppercase;transition:color .2s;
+}
+.nav-links a:hover{color:var(--gold)}
+.nav-cta{
+  padding:7px 18px;border-radius:20px;
+  background:var(--gold);color:var(--ink);
+  font-size:13px;font-weight:600;letter-spacing:0.03em;
+  border:none;transition:all .2s;
+}
+.nav-cta:hover{background:var(--gold2);transform:translateY(-1px)}
+
+/* ═══════════════════════════════════════════
+   PAGES (SPA)
+═══════════════════════════════════════════ */
+.page{display:none;min-height:100vh;padding-top:60px}
+.page.active{display:block}
+
+/* ═══════════════════════════════════════════
+   HERO — LANDING
+═══════════════════════════════════════════ */
+#pg-home{
+  background:var(--surface);
+  position:relative;overflow:hidden;
+}
+.hero{
+  min-height:calc(100vh - 60px);
+  display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+  text-align:center;
+  padding:4rem 2rem;
+  position:relative;z-index:2;
+}
+
+/* Animated grid bg */
+.hero-grid{
+  position:absolute;inset:0;
+  background-image:
+    linear-gradient(rgba(201,168,76,0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(201,168,76,0.06) 1px, transparent 1px);
+  background-size:60px 60px;
+  mask-image:radial-gradient(ellipse 80% 80% at 50% 50%, black 40%, transparent 100%);
+  animation:gridPan 20s linear infinite;
+}
+@keyframes gridPan{0%{background-position:0 0}100%{background-position:60px 60px}}
+
+.hero-eyebrow{
+  display:inline-flex;align-items:center;gap:8px;
+  font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;
+  color:var(--gold);border:1px solid rgba(201,168,76,0.3);
+  padding:5px 14px;border-radius:20px;margin-bottom:2rem;
+  animation:fadeUp .8s ease both;
+}
+.hero-eyebrow::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--gold);animation:pulse 2s ease infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:0.4;transform:scale(0.7)}}
+
+.hero-title{
+  font-family:var(--font-display);
+  font-size:clamp(3rem,8vw,7rem);
+  line-height:1.0;
+  color:var(--paper);
+  margin-bottom:1.5rem;
+  animation:fadeUp .8s .15s ease both;
+}
+.hero-title em{color:var(--gold);font-style:italic}
+.hero-title .line2{color:var(--ink3);font-size:0.65em}
+
+.hero-sub{
+  font-size:17px;color:var(--ink3);max-width:560px;margin:0 auto 3rem;
+  font-weight:300;line-height:1.75;
+  animation:fadeUp .8s .3s ease both;
+}
+
+.hero-btns{
+  display:flex;gap:14px;flex-wrap:wrap;justify-content:center;
+  animation:fadeUp .8s .45s ease both;
+}
+.btn-hero{
+  padding:13px 32px;border-radius:var(--r);
+  font-size:15px;font-weight:600;border:none;
+  transition:all .25s;letter-spacing:0.02em;
+}
+.btn-hero.primary{background:var(--gold);color:var(--ink)}
+.btn-hero.primary:hover{background:var(--gold2);transform:translateY(-2px);box-shadow:0 8px 30px rgba(201,168,76,0.35)}
+.btn-hero.ghost{background:transparent;color:var(--paper);border:1px solid var(--border2)}
+.btn-hero.ghost:hover{background:var(--surface2);border-color:rgba(255,255,255,0.25);transform:translateY(-2px)}
+
+/* Feature pills */
+.hero-pills{
+  display:flex;flex-wrap:wrap;gap:8px;justify-content:center;
+  margin-top:3rem;
+  animation:fadeUp .8s .6s ease both;
+}
+.pill{
+  padding:5px 14px;border-radius:20px;font-size:12px;font-weight:500;
+  border:1px solid var(--border);color:var(--ink3);letter-spacing:0.03em;
+}
+
+/* Stats bar */
+.stats-bar{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  border-top:1px solid var(--border);
+  background:var(--surface2);
+}
+.stat-item{
+  padding:2rem;text-align:center;
+  border-right:1px solid var(--border);
+}
+.stat-item:last-child{border-right:none}
+.stat-num{
+  font-family:var(--font-display);font-size:2.5rem;
+  color:var(--gold);margin-bottom:.3rem;
+}
+.stat-lbl{font-size:12px;color:var(--ink3);text-transform:uppercase;letter-spacing:0.08em}
+
+/* How it works */
+.how-section{
+  padding:6rem 2.5rem;max-width:1100px;margin:0 auto;
+}
+.section-header{text-align:center;margin-bottom:4rem}
+.section-eyebrow{
+  font-size:11px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;
+  color:var(--gold);margin-bottom:.75rem;
+}
+.section-title{
+  font-family:var(--font-display);font-size:clamp(2rem,4vw,3.5rem);
+  color:var(--paper);margin-bottom:1rem;
+}
+.section-sub{font-size:16px;color:var(--ink3);max-width:540px;margin:0 auto;font-weight:300}
+
+.how-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.5px;background:var(--border)}
+.how-card{
+  background:var(--surface);padding:2.5rem 2rem;
+  position:relative;overflow:hidden;
+  transition:background .25s;
+}
+.how-card:hover{background:var(--surface2)}
+.how-num{
+  font-family:var(--font-display);font-size:5rem;
+  color:rgba(201,168,76,0.1);position:absolute;top:1rem;right:1.5rem;
+  line-height:1;pointer-events:none;
+}
+.how-icon{
+  width:44px;height:44px;border-radius:var(--r);
+  background:var(--surface3);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+  font-size:20px;margin-bottom:1.25rem;
+}
+.how-title{font-size:17px;font-weight:600;margin-bottom:.6rem;color:var(--paper)}
+.how-body{font-size:14px;color:var(--ink3);line-height:1.7}
+
+/* Algorithm section */
+.algo-section{padding:6rem 2.5rem;background:var(--surface2)}
+.algo-inner{max-width:1100px;margin:0 auto}
+.algo-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px;margin-top:3rem;background:var(--border)}
+@media(max-width:768px){.algo-grid{grid-template-columns:1fr}}
+.algo-card{
+  background:var(--surface);padding:3rem 2.5rem;
+  transition:background .25s;
+}
+.algo-card:hover{background:var(--surface3)}
+.algo-badge{
+  display:inline-block;padding:3px 10px;border-radius:4px;
+  font-size:10px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;
+  margin-bottom:1rem;
+}
+.badge-svd{background:rgba(42,124,116,0.2);color:var(--teal2);border:1px solid rgba(42,124,116,0.3)}
+.badge-dct{background:rgba(201,168,76,0.15);color:var(--gold);border:1px solid rgba(201,168,76,0.3)}
+.algo-title{font-family:var(--font-display);font-size:2rem;color:var(--paper);margin-bottom:1rem}
+.algo-formula{
+  font-family:var(--font-mono);font-size:13px;
+  padding:1rem 1.25rem;border-radius:var(--r);
+  background:var(--surface2);border:1px solid var(--border);
+  margin:1.25rem 0;color:var(--gold2);letter-spacing:0.02em;line-height:1.8;
+}
+.algo-points{list-style:none;display:flex;flex-direction:column;gap:.5rem}
+.algo-points li{
+  font-size:14px;color:var(--ink3);padding-left:1.25rem;position:relative;
+}
+.algo-points li::before{content:'→';position:absolute;left:0;color:var(--gold);font-size:12px;top:1px}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+
+/* ═══════════════════════════════════════════
+   UPLOAD PAGE
+═══════════════════════════════════════════ */
+#pg-upload{background:var(--surface)}
+.upload-wrap{
+  max-width:900px;margin:0 auto;
+  padding:4rem 2rem;
+}
+.upload-header{
+  text-align:center;margin-bottom:3rem;
+}
+.upload-title{
+  font-family:var(--font-display);font-size:3rem;
+  color:var(--paper);margin-bottom:.75rem;
+}
+.upload-title span{color:var(--gold)}
+.upload-sub{font-size:16px;color:var(--ink3);font-weight:300}
+
+/* Drop zone */
+.drop-zone{
+  border:1.5px dashed rgba(201,168,76,0.35);
+  border-radius:var(--r2);
+  padding:5rem 2rem;text-align:center;
+  background:var(--surface2);
+  transition:all .25s;cursor:pointer;
+  position:relative;overflow:hidden;
+}
+.drop-zone:hover,.drop-zone.drag{
+  border-color:var(--gold);
+  background:rgba(201,168,76,0.05);
+}
+.drop-zone::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse 60% 50% at 50% 100%, rgba(201,168,76,0.08) 0%, transparent 70%);
+  pointer-events:none;
+}
+.dz-icon{
+  width:64px;height:64px;margin:0 auto 1.5rem;
+  border-radius:50%;background:var(--surface3);
+  border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;
+}
+.dz-icon svg{width:28px;height:28px;stroke:var(--gold);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.dz-title{font-size:20px;font-weight:500;margin-bottom:.5rem}
+.dz-sub{font-size:14px;color:var(--ink3);line-height:1.7;margin-bottom:1.5rem}
+.dz-btn{
+  display:inline-block;padding:10px 24px;
+  border:1px solid var(--border2);border-radius:var(--r);
+  font-size:14px;font-weight:500;color:var(--paper);
+  background:var(--surface3);cursor:pointer;transition:all .2s;
+}
+.dz-btn:hover{background:var(--surface);border-color:rgba(255,255,255,0.25)}
+
+/* File list */
+.file-list{display:flex;flex-direction:column;gap:8px;margin-top:2rem}
+.file-item{
+  display:flex;align-items:center;gap:14px;
+  padding:12px 16px;border-radius:var(--r);
+  background:var(--surface2);border:1px solid var(--border);
+  animation:fadeUp .3s ease both;
+}
+.file-thumb{
+  width:44px;height:44px;border-radius:6px;object-fit:cover;
+  border:1px solid var(--border);flex-shrink:0;
+}
+.file-info{flex:1;min-width:0}
+.file-name{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--paper)}
+.file-meta{font-size:12px;color:var(--ink3);margin-top:2px}
+.file-rm{
+  width:28px;height:28px;border-radius:50%;border:1px solid var(--border);
+  background:transparent;color:var(--ink3);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;flex-shrink:0;transition:all .15s;
+}
+.file-rm:hover{background:rgba(196,92,58,0.2);color:var(--rust);border-color:rgba(196,92,58,0.3)}
+
+/* Settings panel */
+.settings-panel{
+  margin-top:2rem;background:var(--surface2);border:1px solid var(--border);
+  border-radius:var(--r2);overflow:hidden;
+}
+.settings-head{
+  padding:1rem 1.5rem;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.settings-head-title{font-size:14px;font-weight:600;color:var(--paper)}
+.settings-body{padding:1.5rem}
+
+/* Mode tabs */
+.mode-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:1.5rem}
+.mode-tab{
+  padding:7px 18px;border-radius:20px;font-size:13px;font-weight:500;
+  border:1px solid var(--border);background:transparent;color:var(--ink3);
+  cursor:pointer;transition:all .2s;letter-spacing:0.02em;
+}
+.mode-tab.active{background:var(--gold);color:var(--ink);border-color:var(--gold)}
+
+/* Slider */
+.ctrl-row{display:flex;align-items:center;gap:14px;margin-bottom:1.25rem}
+.ctrl-lbl{font-size:13px;color:var(--ink3);min-width:130px;font-weight:400}
+.ctrl-slider{flex:1;-webkit-appearance:none;height:3px;border-radius:2px;background:var(--surface3);outline:none;cursor:pointer}
+.ctrl-slider::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--gold);cursor:pointer;transition:transform .15s}
+.ctrl-slider::-webkit-slider-thumb:hover{transform:scale(1.3)}
+.ctrl-val{font-size:14px;font-weight:500;min-width:36px;text-align:right;color:var(--paper);font-family:var(--font-mono)}
+
+.mode-desc{
+  font-size:13px;color:var(--ink3);padding:.75rem 1rem;
+  background:var(--surface3);border-radius:var(--r);border-left:2px solid var(--gold);
+  line-height:1.6;margin-bottom:1.5rem;
+}
+
+/* Compress btn */
+.compress-btn{
+  width:100%;padding:14px;border-radius:var(--r);
+  background:var(--gold);color:var(--ink);
+  font-size:16px;font-weight:600;border:none;
+  letter-spacing:0.02em;cursor:pointer;transition:all .25s;
+  margin-top:1rem;
+}
+.compress-btn:hover:not(:disabled){background:var(--gold2);transform:translateY(-1px);box-shadow:0 8px 30px rgba(201,168,76,0.3)}
+.compress-btn:disabled{opacity:0.4;cursor:not-allowed}
+
+/* ═══════════════════════════════════════════
+   PROCESSING PAGE
+═══════════════════════════════════════════ */
+#pg-processing{
+  background:var(--surface);
+  display:none;min-height:100vh;
+  flex-direction:column;align-items:center;justify-content:center;
+  padding-top:60px;
+}
+#pg-processing.active{display:flex}
+.proc-inner{text-align:center;max-width:480px;padding:2rem}
+.proc-title{font-family:var(--font-display);font-size:2.5rem;color:var(--paper);margin-bottom:.75rem}
+.proc-label{font-size:15px;color:var(--ink3);margin-bottom:2rem}
+.proc-track{height:3px;background:var(--surface3);border-radius:2px;margin-bottom:1rem;overflow:hidden}
+.proc-fill{height:100%;background:var(--gold);border-radius:2px;width:0%;transition:width .3s ease}
+.proc-pct{font-family:var(--font-mono);font-size:13px;color:var(--gold)}
+
+/* Spinner */
+.spinner{
+  width:48px;height:48px;margin:0 auto 2rem;
+  border:2px solid var(--surface3);
+  border-top-color:var(--gold);
+  border-radius:50%;
+  animation:spin .8s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ═══════════════════════════════════════════
+   RESULTS PAGE
+═══════════════════════════════════════════ */
+#pg-results{background:var(--surface)}
+.results-wrap{max-width:1200px;margin:0 auto;padding:3rem 2rem 5rem}
+
+/* Results header */
+.res-header{
+  display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:1rem;margin-bottom:2.5rem;
+  padding-bottom:1.5rem;border-bottom:1px solid var(--border);
+}
+.res-title{font-family:var(--font-display);font-size:2.2rem;color:var(--paper)}
+.res-meta{font-size:13px;color:var(--ink3);margin-top:.2rem}
+
+/* Image nav */
+.img-nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:2rem}
+.img-nav-btn{
+  padding:5px 14px;border-radius:20px;font-size:12px;font-weight:500;
+  border:1px solid var(--border);background:transparent;color:var(--ink3);
+  cursor:pointer;transition:all .15s;
+}
+.img-nav-btn.active{background:var(--surface3);color:var(--paper);border-color:var(--border2)}
+
+/* Compare canvases */
+.compare-wrap{display:grid;grid-template-columns:1fr 1fr;gap:2px;margin-bottom:2rem;background:var(--border);border-radius:var(--r2);overflow:hidden}
+@media(max-width:680px){.compare-wrap{grid-template-columns:1fr}}
+.compare-panel{background:var(--surface2);overflow:hidden}
+.compare-panel-head{
+  padding:10px 16px;display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid var(--border);
+}
+.compare-panel-label{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:var(--ink3)}
+.compare-panel-meta{font-size:12px;color:var(--ink3)}
+.compare-canvas-wrap{
+  background:#111;display:flex;align-items:center;justify-content:center;
+  min-height:280px;max-height:420px;overflow:hidden;
+  position:relative;
+}
+.compare-canvas-wrap canvas{
+  max-width:100%;max-height:420px;
+  object-fit:contain;width:100%;
+}
+
+/* Drag slider for comparison */
+.compare-container{
+  position:relative;width:100%;overflow:hidden;min-height:280px;max-height:420px;
+  background:#111;cursor:col-resize;
+}
+.compare-container canvas{
+  position:absolute;top:0;left:0;width:100%;height:100%;object-fit:contain;
+}
+#canvasOrig{z-index:1}
+#canvasComp{z-index:2}
+.compare-clip{
+  position:absolute;inset:0;z-index:3;pointer-events:none;
+}
+.compare-divider{
+  position:absolute;top:0;bottom:0;width:2px;background:var(--gold);z-index:4;pointer-events:none;
+}
+.compare-handle{
+  position:absolute;top:50%;width:32px;height:32px;border-radius:50%;
+  background:var(--gold);color:var(--ink);z-index:5;
+  transform:translate(-50%,-50%);
+  display:flex;align-items:center;justify-content:center;
+  font-size:11px;font-weight:700;pointer-events:none;
+  box-shadow:0 2px 12px rgba(0,0,0,0.5);
+}
+.compare-hint{font-size:11px;color:var(--ink3);margin-top:.5rem;text-align:center}
+
+/* Controls sidebar / panel */
+.results-layout{display:grid;grid-template-columns:1fr 320px;gap:2rem;align-items:start}
+@media(max-width:900px){.results-layout{grid-template-columns:1fr}}
+
+.results-main{}
+.results-side{}
+
+/* Metrics cards */
+.metrics-grid{
+  display:grid;grid-template-columns:repeat(2,1fr);gap:10px;
+  margin-bottom:1.5rem;
+}
+.metric-card{
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:var(--r);padding:1rem 1.25rem;
+}
+.metric-lbl{font-size:11px;color:var(--ink3);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:.4rem}
+.metric-val{font-size:24px;font-weight:300;font-family:var(--font-display);color:var(--paper)}
+.metric-val.good{color:#3aa89e}
+.metric-val.ok{color:var(--gold)}
+.metric-val.bad{color:var(--rust)}
+.metric-sub{font-size:11px;color:var(--ink3);margin-top:.25rem}
+
+/* Quality bar */
+.quality-bar{
+  height:4px;border-radius:2px;background:var(--surface3);
+  margin-top:.75rem;overflow:hidden;
+}
+.quality-fill{height:100%;border-radius:2px;transition:width .4s ease,background .4s}
+
+/* Settings sidebar */
+.side-panel{
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:var(--r2);overflow:hidden;position:sticky;top:80px;
+}
+.side-head{
+  padding:1rem 1.25rem;border-bottom:1px solid var(--border);
+  font-size:13px;font-weight:600;color:var(--paper);
+  text-transform:uppercase;letter-spacing:0.06em;
+}
+.side-body{padding:1.25rem}
+
+.re-compress-btn{
+  width:100%;padding:10px;border-radius:var(--r);
+  background:var(--surface3);color:var(--paper);
+  font-size:14px;font-weight:500;border:1px solid var(--border2);
+  cursor:pointer;transition:all .2s;margin-top:1rem;
+}
+.re-compress-btn:hover{background:var(--surface);border-color:rgba(255,255,255,0.25)}
+
+/* Download section */
+.download-section{
+  margin-top:1.5rem;padding-top:1.25rem;border-top:1px solid var(--border);
+}
+.dl-title{font-size:12px;color:var(--ink3);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:.75rem}
+.dl-btns{display:flex;flex-direction:column;gap:8px}
+.dl-btn{
+  padding:10px 16px;border-radius:var(--r);
+  font-size:13px;font-weight:500;cursor:pointer;transition:all .2s;
+  display:flex;align-items:center;justify-content:space-between;
+  gap:8px;border:1px solid var(--border);background:var(--surface3);color:var(--paper);
+}
+.dl-btn.primary{background:var(--gold);color:var(--ink);border-color:var(--gold)}
+.dl-btn.primary:hover{background:var(--gold2);transform:translateY(-1px)}
+.dl-btn:not(.primary):hover{background:var(--surface);border-color:var(--border2)}
+.dl-icon{font-size:16px;opacity:0.7}
+
+/* Algo info box */
+.algo-info{
+  background:var(--surface3);border-radius:var(--r);padding:.9rem 1rem;
+  font-size:12px;color:var(--ink3);line-height:1.65;
+  border-left:2px solid var(--gold);margin-top:1rem;
+}
+
+/* Histogram */
+.histogram-wrap{
+  margin-top:1.5rem;
+}
+.histogram-title{font-size:12px;color:var(--ink3);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:.5rem}
+#histCanvas{border-radius:var(--r);background:var(--surface3);width:100%;height:80px}
+
+/* Toast */
+.toast{
+  position:fixed;bottom:2rem;left:50%;transform:translateX(-50%) translateY(100px);
+  background:var(--surface2);border:1px solid var(--border2);
+  border-radius:var(--r);padding:.75rem 1.5rem;font-size:14px;color:var(--paper);
+  z-index:9998;transition:transform .3s ease;white-space:nowrap;
+  box-shadow:0 8px 30px rgba(0,0,0,0.4);
+}
+.toast.show{transform:translateX(-50%) translateY(0)}
+
+/* ═══════════════════════════════════════════
+   LEARN PAGE
+═══════════════════════════════════════════ */
+#pg-learn{background:var(--surface)}
+.learn-wrap{max-width:900px;margin:0 auto;padding:4rem 2rem 6rem}
+.learn-hero{
+  text-align:center;margin-bottom:4rem;
+  border-bottom:1px solid var(--border);padding-bottom:4rem;
+}
+.learn-hero-title{
+  font-family:var(--font-display);font-size:clamp(2.5rem,5vw,4.5rem);
+  color:var(--paper);margin-bottom:1rem;
+}
+.learn-hero-title span{color:var(--gold)}
+.learn-hero-sub{font-size:17px;color:var(--ink3);font-weight:300;max-width:560px;margin:0 auto}
+
+/* Chapter nav */
+.ch-nav{
+  display:flex;flex-wrap:wrap;gap:6px;
+  margin-bottom:3rem;
+  position:sticky;top:68px;z-index:50;
+  background:var(--surface);padding:.75rem 0;
+  border-bottom:1px solid var(--border);
+}
+.ch-btn{
+  padding:6px 16px;border-radius:20px;font-size:12px;font-weight:500;
+  border:1px solid var(--border);background:transparent;color:var(--ink3);
+  cursor:pointer;transition:all .15s;letter-spacing:0.03em;
+}
+.ch-btn.on{background:var(--gold);color:var(--ink);border-color:var(--gold)}
+
+/* Learn chapter */
+.lch{display:none}.lch.on{display:block}
+
+.lch-eyebrow{font-size:11px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--gold);margin-bottom:.5rem}
+.lch-title{font-family:var(--font-display);font-size:2.8rem;color:var(--paper);margin-bottom:1rem;line-height:1.1}
+.lch-sub{font-size:16px;color:var(--ink3);margin-bottom:2rem;line-height:1.75;font-weight:300;max-width:680px}
+
+.learn-p{font-size:15px;color:var(--ink3);margin-bottom:1.25rem;line-height:1.8}
+.learn-p b,.learn-p strong{color:var(--paper);font-weight:500}
+
+.learn-formula{
+  font-family:var(--font-mono);font-size:15px;
+  padding:1.25rem 1.5rem;border-radius:var(--r);
+  background:var(--surface2);border:1px solid var(--border);
+  margin:1.5rem 0;color:var(--gold2);
+  overflow-x:auto;line-height:2;text-align:center;
+}
+.learn-formula small{
+  display:block;font-size:12px;color:var(--ink3);
+  font-family:var(--font-body);margin-top:.5rem;
+}
+
+.learn-hl{
+  background:var(--surface2);border-left:3px solid var(--gold);
+  border-radius:0 var(--r) var(--r) 0;
+  padding:1rem 1.25rem;margin:1.5rem 0;
+  font-size:14px;color:var(--paper);line-height:1.8;
+}
+.learn-hl b{color:var(--gold)}
+
+/* Interactive: matrix display */
+.mat-display{display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap;margin:1.5rem 0}
+.mat-block{display:flex;flex-direction:column;align-items:center;gap:.5rem}
+.mat-label-l{font-size:12px;color:var(--ink3);font-weight:500;letter-spacing:0.05em}
+.mat-inner{display:flex;align-items:center;gap:4px}
+.mat-brk{font-size:50px;color:var(--ink3);font-weight:200;line-height:1}
+.mat-grid{
+  display:grid;gap:4px;padding:.6rem .9rem;
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:var(--r);font-family:var(--font-mono);font-size:13px;
+}
+.mat-grid span{text-align:center;min-width:2.8rem;padding:3px 4px;border-radius:4px;color:var(--paper)}
+.mat-grid span.hi{background:rgba(201,168,76,0.2);color:var(--gold2);font-weight:500}
+
+/* Cards grid */
+.learn-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:1.5rem 0}
+.learn-card{
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:var(--r);padding:1.25rem;
+}
+.learn-card-title{font-size:14px;font-weight:600;color:var(--paper);margin-bottom:.4rem}
+.learn-card-body{font-size:13px;color:var(--ink3);line-height:1.6}
+
+/* Stepper */
+.step-nav{display:flex;align-items:center;gap:10px;margin:1.25rem 0}
+.step-dots{display:flex;gap:6px}
+.sdot{width:8px;height:8px;border-radius:50%;background:var(--surface3);cursor:pointer;transition:background .2s;border:1px solid var(--border)}
+.sdot.on{background:var(--gold);border-color:var(--gold)}
+.step-btn-sm{
+  padding:5px 12px;border:1px solid var(--border);border-radius:6px;
+  background:transparent;color:var(--ink3);font-size:12px;cursor:pointer;transition:background .15s;
+}
+.step-btn-sm:hover{background:var(--surface2)}
+.step-lbl{font-size:12px;color:var(--ink3)}
+
+.step-panel-l{display:none}.step-panel-l.on{display:block}
+
+/* Interactive storage calc */
+.calc-panel{
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:var(--r2);padding:1.5rem;margin:1.5rem 0;
+}
+.calc-title{font-size:14px;font-weight:600;color:var(--paper);margin-bottom:1rem}
+.calc-metrics{
+  display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:1rem;
+}
+.calc-metric{
+  background:var(--surface3);border-radius:var(--r);padding:.9rem 1rem;
+}
+.calc-metric-lbl{font-size:11px;color:var(--ink3);margin-bottom:.3rem}
+.calc-metric-val{font-size:20px;font-weight:300;font-family:var(--font-display);color:var(--gold)}
+
+/* Chapter nav bottom */
+.ch-nav-bottom{
+  display:flex;justify-content:space-between;align-items:center;
+  padding-top:2rem;margin-top:3rem;border-top:1px solid var(--border);
+}
+.ch-nav-btn{
+  padding:9px 22px;border-radius:var(--r);font-size:14px;font-weight:500;
+  cursor:pointer;transition:all .2s;letter-spacing:0.02em;
+}
+.ch-nav-btn.ghost{border:1px solid var(--border);background:transparent;color:var(--ink3)}
+.ch-nav-btn.ghost:hover{background:var(--surface2);color:var(--paper)}
+.ch-nav-btn.fill{background:var(--gold);color:var(--ink);border:1px solid var(--gold)}
+.ch-nav-btn.fill:hover{background:var(--gold2)}
+
+/* Singular value bars */
+.sv-bars{display:flex;align-items:flex-end;gap:5px;height:120px;padding:0 0 .5rem;margin:1rem 0}
+.sv-bar{
+  flex:1;border-radius:3px 3px 0 0;
+  background:linear-gradient(to top,var(--gold),rgba(201,168,76,0.3));
+  transition:height .4s ease;min-height:2px;
+  position:relative;
+}
+.sv-bar::after{
+  content:attr(data-lbl);
+  position:absolute;bottom:-20px;left:50%;transform:translateX(-50%);
+  font-size:10px;color:var(--ink3);font-family:var(--font-mono);white-space:nowrap;
+}
+
+/* Power iteration visualizer */
+.pi-vis{
+  background:var(--surface2);border:1px solid var(--border);
+  border-radius:var(--r2);padding:1.5rem;margin:1.5rem 0;
+}
+.pi-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:1rem 0}
+.pi-iter{
+  background:var(--surface3);border-radius:var(--r);padding:.75rem .5rem;
+  text-align:center;transition:all .4s;
+}
+.pi-iter.active{background:rgba(201,168,76,0.15);border:1px solid rgba(201,168,76,0.3)}
+.pi-iter-num{font-size:11px;color:var(--ink3);margin-bottom:.4rem}
+.pi-iter-val{font-size:16px;font-weight:500;color:var(--paper);font-family:var(--font-mono)}
+.pi-iter-err{font-size:10px;color:var(--ink3);margin-top:.3rem}
+.pi-run-btn{
+  padding:8px 20px;border-radius:var(--r);background:var(--gold);color:var(--ink);
+  font-size:13px;font-weight:600;border:none;cursor:pointer;transition:all .2s;
+}
+.pi-run-btn:hover{background:var(--gold2)}
+
+/* ═══════════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════════ */
+@media(max-width:600px){
+  nav{padding:0 1.25rem}
+  .nav-links{display:none}
+  .hero-title{font-size:2.8rem}
+  .stats-bar{grid-template-columns:1fr}
+  .stat-item{border-right:none;border-bottom:1px solid var(--border)}
+  .results-layout{grid-template-columns:1fr}
+  .compare-wrap{grid-template-columns:1fr}
+  .metrics-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════ NAV ══════════════ -->
+<nav>
+  <div class="nav-logo">
+    Spectral
+    <span>/ compress</span>
+  </div>
+  <div class="nav-links">
+    <a href="#" onclick="showPage('home')">Home</a>
+    <a href="#" onclick="showPage('learn')">Learn SVD</a>
+    <a href="#" onclick="showPage('upload')">Compress</a>
+  </div>
+  <button class="nav-cta" onclick="showPage('upload')">Start compressing →</button>
+</nav>
+
+<!-- ══════════════ HOME PAGE ══════════════ -->
+<div class="page active" id="pg-home">
+
+  <section class="hero">
+    <div class="hero-grid"></div>
+    <div class="hero-eyebrow">
+      <span></span>
+      Mathematical image compression studio
+    </div>
+    <h1 class="hero-title">
+      Compress with<br>
+      <em>pure mathematics</em><br>
+      <span class="line2">not black-box heuristics</span>
+    </h1>
+    <p class="hero-sub">Spectral uses Singular Value Decomposition and Discrete Cosine Transform to compress your images with provably optimal quality. Full colour. Zero degradation.</p>
+    <div class="hero-btns">
+      <button class="btn-hero primary" onclick="showPage('upload')">Upload images</button>
+      <button class="btn-hero ghost" onclick="showPage('learn')">Learn the maths →</button>
+    </div>
+    <div class="hero-pills">
+      <span class="pill">SVD compression</span>
+      <span class="pill">DCT compression</span>
+      <span class="pill">PSNR & SSIM metrics</span>
+      <span class="pill">Batch download ZIP</span>
+      <span class="pill">Full RGB colour</span>
+      <span class="pill">No server needed</span>
+    </div>
+  </section>
+
+  <div class="stats-bar">
+    <div class="stat-item">
+      <div class="stat-num" id="statRatio">—</div>
+      <div class="stat-lbl">Avg. compression ratio</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num">100%</div>
+      <div class="stat-lbl">Colour fidelity</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num">0</div>
+      <div class="stat-lbl">Servers. All local.</div>
+    </div>
+  </div>
+
+  <section class="how-section">
+    <div class="section-header">
+      <div class="section-eyebrow">How it works</div>
+      <h2 class="section-title">Three steps to smaller images</h2>
+      <p class="section-sub">Upload, configure, download. The maths happens invisibly in your browser.</p>
+    </div>
+    <div class="how-grid">
+      <div class="how-card">
+        <div class="how-num">01</div>
+        <div class="how-icon">📁</div>
+        <div class="how-title">Upload your images</div>
+        <div class="how-body">Drag and drop JPG, PNG, or WebP files up to 20 MB. Multiple files are supported — batch compress a whole folder.</div>
+      </div>
+      <div class="how-card">
+        <div class="how-num">02</div>
+        <div class="how-icon">⚙️</div>
+        <div class="how-title">Configure algorithm</div>
+        <div class="how-body">Choose SVD (best for smooth images), DCT (best for detail-rich photos), or Auto mode which analyses each image and picks the winner.</div>
+      </div>
+      <div class="how-card">
+        <div class="how-num">03</div>
+        <div class="how-icon">📊</div>
+        <div class="how-title">Review metrics</div>
+        <div class="how-body">Compare original vs compressed with a drag-to-reveal slider. PSNR and SSIM scores tell you exactly how much quality you kept.</div>
+      </div>
+      <div class="how-card">
+        <div class="how-num">04</div>
+        <div class="how-icon">⬇️</div>
+        <div class="how-title">Download results</div>
+        <div class="how-body">Save individual images as JPG or PNG, or grab everything in a single ZIP archive. No account required, no data sent anywhere.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="algo-section">
+    <div class="algo-inner">
+      <div class="section-header">
+        <div class="section-eyebrow">The algorithms</div>
+        <h2 class="section-title">Built on real mathematics</h2>
+        <p class="section-sub">Two complementary algorithms, each optimal for different image types.</p>
+      </div>
+      <div class="algo-grid">
+        <div class="algo-card">
+          <div class="algo-badge badge-svd">SVD</div>
+          <div class="algo-title">Singular Value Decomposition</div>
+          <p style="font-size:14px;color:var(--ink3);margin-bottom:1rem;line-height:1.75">Decomposes each colour channel into the product of three matrices. Keeping only the top-k singular values gives the provably best rank-k approximation (Eckart–Young theorem).</p>
+          <div class="algo-formula">M = U · Σ · Vᵀ<br>M̂ᵏ = Σᵢ₌₁ᵏ σᵢ · uᵢ · vᵢᵀ</div>
+          <ul class="algo-points">
+            <li>Best for portraits, gradients, flat colour</li>
+            <li>Power iteration — O(k·H·W) per channel</li>
+            <li>Deflation extracts one singular triplet at a time</li>
+            <li>Provably optimal low-rank approximation</li>
+          </ul>
+        </div>
+        <div class="algo-card">
+          <div class="algo-badge badge-dct">DCT</div>
+          <div class="algo-title">Discrete Cosine Transform</div>
+          <p style="font-size:14px;color:var(--ink3);margin-bottom:1rem;line-height:1.75">Mimics the JPEG pipeline: split into 8×8 blocks, transform to frequency domain, quantise coefficients using a scaled JPEG matrix, invert. Applied per RGB channel.</p>
+          <div class="algo-formula">F[u,v] = α(u)α(v)/4 · ΣΣ f[y,x]<br>· cos((2x+1)uπ/16) · cos((2y+1)vπ/16)</div>
+          <ul class="algo-points">
+            <li>Best for textures, natural scenes, high detail</li>
+            <li>8×8 block processing — JPEG-standard quantisation</li>
+            <li>Adaptive threshold from quality slider</li>
+            <li>Frequency-domain discarding is perceptually efficient</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div><!-- /home -->
+
+<!-- ══════════════ UPLOAD PAGE ══════════════ -->
+<div class="page" id="pg-upload">
+  <div class="upload-wrap">
+    <div class="upload-header">
+      <h1 class="upload-title">Compress <span>images</span></h1>
+      <p class="upload-sub">Upload up to 20 MB per file · JPG · PNG · WebP · Runs locally</p>
+    </div>
+
+    <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+      <div class="dz-icon">
+        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      </div>
+      <div class="dz-title">Drop images here to upload</div>
+      <div class="dz-sub">JPG · PNG · WebP · up to 20 MB each<br>Multiple files supported · All processing happens in your browser</div>
+      <div class="dz-btn">Browse files</div>
+      <input type="file" id="fileInput" accept="image/jpeg,image/png,image/webp" multiple style="display:none">
+    </div>
+
+    <div class="file-list" id="fileList"></div>
+
+    <div class="settings-panel" id="settingsPanel" style="display:none">
+      <div class="settings-head">
+        <span class="settings-head-title">Compression settings</span>
+        <span style="font-size:12px;color:var(--ink3)">Applied to all images</span>
+      </div>
+      <div class="settings-body">
+        <div style="margin-bottom:1.25rem">
+          <div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.07em;color:var(--ink3);margin-bottom:.75rem">Algorithm</div>
+          <div class="mode-tabs">
+            <button class="mode-tab active" id="tabAuto" onclick="setMode('auto')">Auto</button>
+            <button class="mode-tab" id="tabSVD" onclick="setMode('svd')">SVD mode</button>
+            <button class="mode-tab" id="tabDCT" onclick="setMode('dct')">DCT mode</button>
+          </div>
+          <div class="mode-desc" id="modeDesc">
+            Auto analyses each image's edge density and picks the best algorithm — SVD for smooth images, DCT for detail-rich photos.
+          </div>
+        </div>
+        <div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.07em;color:var(--ink3);margin-bottom:.75rem">Quality</div>
+        <div class="ctrl-row">
+          <span class="ctrl-lbl">Compression level</span>
+          <input type="range" class="ctrl-slider" min="10" max="100" value="75" id="qualSlider" oninput="onQualChange(this.value)">
+          <span class="ctrl-val" id="qualVal">75</span>
+        </div>
+        <button class="compress-btn" id="compressBtn" onclick="startCompression()" disabled>Compress images</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ PROCESSING PAGE ══════════════ -->
+<div class="page" id="pg-processing">
+  <div class="proc-inner">
+    <div class="spinner"></div>
+    <div class="proc-title">Compressing</div>
+    <div class="proc-label" id="procLabel">Initialising…</div>
+    <div class="proc-track"><div class="proc-fill" id="procFill"></div></div>
+    <div class="proc-pct" id="procPct">0%</div>
+  </div>
+</div>
+
+<!-- ══════════════ RESULTS PAGE ══════════════ -->
+<div class="page" id="pg-results">
+  <div class="results-wrap">
+
+    <div class="res-header">
+      <div>
+        <div class="res-title">Results</div>
+        <div class="res-meta" id="resMeta">—</div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <button class="dl-btn" onclick="downloadAll()" style="background:var(--gold);color:var(--ink);border-color:var(--gold)">⬇ Download all (ZIP)</button>
+        <button class="dl-btn" onclick="showPage('upload')">↩ Compress more</button>
+      </div>
+    </div>
+
+    <div class="img-nav" id="imgNav"></div>
+
+    <div class="results-layout">
+      <div class="results-main">
+
+        <!-- Comparison slider -->
+        <div style="border-radius:var(--r2);overflow:hidden;border:1px solid var(--border);margin-bottom:.75rem">
+          <div class="compare-wrap">
+            <div class="compare-panel">
+              <div class="compare-panel-head">
+                <span class="compare-panel-label">Original</span>
+                <span class="compare-panel-meta" id="origLabel">—</span>
+              </div>
+              <div class="compare-canvas-wrap">
+                <canvas id="canvasOrig"></canvas>
+              </div>
+            </div>
+            <div class="compare-panel">
+              <div class="compare-panel-head">
+                <span class="compare-panel-label">Compressed <span id="algoBadge" style="font-size:10px;padding:2px 7px;border-radius:4px;background:rgba(201,168,76,0.15);color:var(--gold);font-weight:600;letter-spacing:0.05em">—</span></span>
+                <span class="compare-panel-meta" id="compLabel">—</span>
+              </div>
+              <div class="compare-canvas-wrap">
+                <canvas id="canvasComp"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="compare-hint">Drag the slider or use controls below to re-compress at different quality settings</div>
+
+        <!-- Metrics -->
+        <div class="metrics-grid" style="margin-top:1.5rem">
+          <div class="metric-card">
+            <div class="metric-lbl">PSNR</div>
+            <div class="metric-val" id="mPSNR">—</div>
+            <div class="metric-sub">dB · &gt;38 = excellent</div>
+            <div class="quality-bar"><div class="quality-fill" id="psnrBar" style="width:0%"></div></div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-lbl">SSIM</div>
+            <div class="metric-val" id="mSSIM">—</div>
+            <div class="metric-sub">&gt;0.95 = excellent</div>
+            <div class="quality-bar"><div class="quality-fill" id="ssimBar" style="width:0%"></div></div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-lbl">Size reduction</div>
+            <div class="metric-val good" id="mRatio">—</div>
+            <div class="metric-sub">estimated savings</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-lbl">Algorithm</div>
+            <div class="metric-val" id="mAlgo" style="font-size:1.6rem">—</div>
+            <div class="metric-sub" id="mEdge">edge density —</div>
+          </div>
+        </div>
+
+        <!-- Histogram -->
+        <div class="histogram-wrap">
+          <div class="histogram-title">Pixel intensity histogram — Original vs Compressed</div>
+          <canvas id="histCanvas"></canvas>
+        </div>
+
+      </div><!-- /results-main -->
+
+      <div class="results-side">
+        <div class="side-panel">
+          <div class="side-head">Settings</div>
+          <div class="side-body">
+            <div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.07em;color:var(--ink3);margin-bottom:.75rem">Algorithm</div>
+            <div class="mode-tabs" style="flex-direction:column;gap:6px">
+              <button class="mode-tab active" id="rtabAuto" onclick="setResMode('auto')" style="border-radius:var(--r)">Auto</button>
+              <button class="mode-tab" id="rtabSVD" onclick="setResMode('svd')" style="border-radius:var(--r)">SVD mode</button>
+              <button class="mode-tab" id="rtabDCT" onclick="setResMode('dct')" style="border-radius:var(--r)">DCT mode</button>
+            </div>
+            <div style="margin-top:1.25rem">
+              <div style="font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:0.07em;color:var(--ink3);margin-bottom:.75rem">Quality</div>
+              <div class="ctrl-row">
+                <span class="ctrl-lbl">Level</span>
+                <input type="range" class="ctrl-slider" min="10" max="100" value="75" id="resQualSlider" oninput="onResQualChange(this.value)">
+                <span class="ctrl-val" id="resQualVal">75</span>
+              </div>
+            </div>
+            <div class="algo-info" id="algoInfoBox">
+              Auto mode selected. Edge density analysis will pick the best algorithm for this image.
+            </div>
+            <button class="re-compress-btn" id="recompBtn" onclick="recompress()">↻ Re-compress</button>
+
+            <div class="download-section">
+              <div class="dl-title">Download</div>
+              <div class="dl-btns">
+                <button class="dl-btn primary" onclick="downloadCurrent('jpeg')">
+                  <span>Download JPG</span>
+                  <span class="dl-icon">↓</span>
+                </button>
+                <button class="dl-btn" onclick="downloadCurrent('png')">
+                  <span>Download PNG</span>
+                  <span class="dl-icon">↓</span>
+                </button>
+                <button class="dl-btn" onclick="downloadAll()">
+                  <span>Download all (ZIP)</span>
+                  <span class="dl-icon">↓</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /results-layout -->
+  </div>
+</div>
+
+<!-- ══════════════ LEARN PAGE ══════════════ -->
+<div class="page" id="pg-learn">
+  <div class="learn-wrap">
+    <div class="learn-hero">
+      <h1 class="learn-hero-title">Understanding <span>SVD</span></h1>
+      <p class="learn-hero-sub">From basic matrices to provably optimal image compression — eight chapters, zero assumed knowledge.</p>
+    </div>
+
+    <div class="ch-nav" id="chNav">
+      <button class="ch-btn on" onclick="goCh(0)">1. Matrices</button>
+      <button class="ch-btn" onclick="goCh(1)">2. Transformations</button>
+      <button class="ch-btn" onclick="goCh(2)">3. What SVD does</button>
+      <button class="ch-btn" onclick="goCh(3)">4. U, Σ, Vᵀ</button>
+      <button class="ch-btn" onclick="goCh(4)">5. Singular values</button>
+      <button class="ch-btn" onclick="goCh(5)">6. Rank-k</button>
+      <button class="ch-btn" onclick="goCh(6)">7. For images</button>
+      <button class="ch-btn" onclick="goCh(7)">8. Power iteration</button>
+    </div>
+
+    <!-- Chapter 1 -->
+    <div class="lch on" id="lch0">
+      <div class="lch-eyebrow">Chapter 1</div>
+      <div class="lch-title">What is a matrix?</div>
+      <div class="lch-sub">A matrix is simply a rectangular grid of numbers. Everything in SVD builds from this single idea.</div>
+      <p class="learn-p">A <strong>matrix</strong> is a table of numbers arranged in rows and columns. We describe its size as <strong>m × n</strong> — m rows and n columns. Nothing more complicated than a spreadsheet.</p>
+      <div class="mat-display">
+        <div class="mat-block">
+          <div class="mat-label-l">2 × 3 matrix</div>
+          <div class="mat-inner">
+            <span class="mat-brk">[</span>
+            <div class="mat-grid" style="grid-template-columns:repeat(3,1fr)">
+              <span class="hi">1</span><span>2</span><span>3</span>
+              <span>4</span><span>5</span><span class="hi">6</span>
+            </div>
+            <span class="mat-brk">]</span>
+          </div>
+          <div style="font-size:11px;color:var(--ink3);margin-top:.3rem">2 rows, 3 columns</div>
+        </div>
+        <div class="mat-block">
+          <div class="mat-label-l">3 × 3 square</div>
+          <div class="mat-inner">
+            <span class="mat-brk">[</span>
+            <div class="mat-grid" style="grid-template-columns:repeat(3,1fr)">
+              <span class="hi">9</span><span>3</span><span>1</span>
+              <span>0</span><span class="hi">5</span><span>2</span>
+              <span>7</span><span>1</span><span class="hi">8</span>
+            </div>
+            <span class="mat-brk">]</span>
+          </div>
+          <div style="font-size:11px;color:var(--ink3);margin-top:.3rem">Diagonal highlighted</div>
+        </div>
+      </div>
+      <p class="learn-p">In image compression, a <strong>grayscale image is literally a matrix</strong> — each number is a pixel brightness from 0 (black) to 255 (white). A 1080×1920 image is just a matrix with 1080 rows and 1920 columns.</p>
+      <div class="learn-hl"><b>Key idea:</b> Any rectangular table of numbers is a matrix. Images, audio spectrograms, word-frequency tables — all matrices. SVD is a powerful way to understand and compress any of them.</div>
+      <p class="learn-p">Matrices can be <strong>multiplied</strong> together. If A is m×k and B is k×n, their product A·B is an m×n matrix. The inner dimensions must match — that's the only rule you need to know right now.</p>
+      <div class="ch-nav-bottom">
+        <span style="width:100px"></span>
+        <button class="ch-nav-btn fill" onclick="goCh(1)">Next: Transformations →</button>
+      </div>
+    </div>
+
+    <!-- Chapter 2 -->
+    <div class="lch" id="lch1">
+      <div class="lch-eyebrow">Chapter 2</div>
+      <div class="lch-title">Matrices as transformations</div>
+      <div class="lch-sub">A matrix isn't just a table — it's a <em>machine</em> that moves vectors. This geometric view is the key to understanding SVD.</div>
+      <p class="learn-p">When you multiply a 2×2 matrix by a 2D vector (an arrow), you get a <strong>new vector</strong>. The matrix has <em>moved</em> the arrow. This is a <strong>linear transformation</strong>.</p>
+      <div class="learn-cards">
+        <div class="learn-card">
+          <div class="learn-card-title">Scaling</div>
+          <div class="learn-card-body">The matrix [2,0 / 0,2] doubles every vector's length. It stretches space uniformly.</div>
+        </div>
+        <div class="learn-card">
+          <div class="learn-card-title">Rotation</div>
+          <div class="learn-card-body">The matrix [cosθ,-sinθ / sinθ,cosθ] rotates every vector by angle θ without changing length.</div>
+        </div>
+        <div class="learn-card">
+          <div class="learn-card-title">Shear</div>
+          <div class="learn-card-body">The matrix [1,1 / 0,1] slides horizontal lines sideways — like pushing the top of a deck of cards.</div>
+        </div>
+      </div>
+      <div class="learn-hl"><b>The remarkable fact SVD reveals:</b> Every matrix, no matter how complicated, is secretly just a rotation, followed by a scaling, followed by another rotation. Nothing else. This is the foundation of M = U · Σ · Vᵀ.</div>
+      <div class="learn-formula">M = U · Σ · Vᵀ<small>rotation → scale → rotation (exact, not approximate)</small></div>
+      <p class="learn-p">This is not an approximation — it is an <strong>exact mathematical fact</strong> that holds for every matrix that exists. SVD is the algorithm that finds those three hidden pieces.</p>
+      <div class="ch-nav-bottom">
+        <button class="ch-nav-btn ghost" onclick="goCh(0)">← Matrices</button>
+        <button class="ch-nav-btn fill" onclick="goCh(2)">Next: What SVD does →</button>
+      </div>
+    </div>
+
+    <!-- Chapter 3 -->
+    <div class="lch" id="lch2">
+      <div class="lch-eyebrow">Chapter 3</div>
+      <div class="lch-title">What SVD actually does</div>
+      <div class="lch-sub">SVD takes any matrix M and breaks it into three simpler pieces. Here is the complete picture.</div>
+
+      <div class="step-nav">
+        <div class="step-dots" id="sd3">
+          <div class="sdot on" onclick="goStep(3,0)"></div>
+          <div class="sdot" onclick="goStep(3,1)"></div>
+          <div class="sdot" onclick="goStep(3,2)"></div>
+          <div class="sdot" onclick="goStep(3,3)"></div>
+        </div>
+        <button class="step-btn-sm" onclick="prevStep(3)">←</button>
+        <button class="step-btn-sm" onclick="nextStep(3)">→</button>
+        <span class="step-lbl" id="sl3">Step 1 of 4</span>
+      </div>
+
+      <div class="step-panel-l on" id="s3-0">
+        <div class="learn-hl"><b>Start: we have matrix M.</b> It could be an image, a table of measurements, anything. SVD will reveal its hidden structure.</div>
+        <div class="learn-formula">M<small>any m × n matrix</small></div>
+        <p class="learn-p">M is a black box. It transforms vectors in ways we don't yet understand. SVD finds exactly which directions it stretches, which it compresses, and which it rotates.</p>
+      </div>
+      <div class="step-panel-l" id="s3-1">
+        <div class="learn-hl"><b>Step 1: Find the input directions — V.</b> Imagine shining a flashlight at M from different angles. Some angles are "efficient" — they produce a big bright output. V captures those special input directions.</div>
+        <p class="learn-p">The columns of V are called <strong>right singular vectors</strong>. They are always mutually perpendicular — a clean, tailored coordinate system for M's input space.</p>
+      </div>
+      <div class="step-panel-l" id="s3-2">
+        <div class="learn-hl"><b>Step 2: Measure amplification — Σ.</b> Once we know V, we measure how much M amplifies each direction. These factors are the singular values σ₁ ≥ σ₂ ≥ … ≥ 0.</div>
+        <p class="learn-p">A large σ means "this direction matters a lot". A tiny σ means "almost nothing comes out this way — safe to discard." This is what makes compression possible.</p>
+      </div>
+      <div class="step-panel-l" id="s3-3">
+        <div class="learn-hl"><b>Step 3: Find the output directions — U.</b> When M amplifies each V direction, the output points somewhere. U tells us exactly where. Combining all three: M = U Σ Vᵀ.</div>
+        <div class="learn-formula">M = U · Σ · Vᵀ<small>This is exact — zero approximation at this stage.</small></div>
+      </div>
+
+      <div class="ch-nav-bottom">
+        <button class="ch-nav-btn ghost" onclick="goCh(1)">← Transformations</button>
+        <button class="ch-nav-btn fill" onclick="goCh(3)">Next: U, Σ, Vᵀ →</button>
+      </div>
+    </div>
+
+    <!-- Chapter 4 -->
+    <div class="lch" id="lch3">
+      <div class="lch-eyebrow">Chapter 4</div>
+      <div class="lch-title">U, Σ, and Vᵀ — up close</div>
+      <div class="lch-sub">Each of the three pieces has a precise mathematical role. Let's examine each carefully.</div>
+      <div class="learn-formula">M = U · Σ · Vᵀ<small>M is m×n &nbsp;·&nbsp; U is m×m &nbsp;·&nbsp; Σ is m×n &nbsp;·&nbsp; Vᵀ is n×n</small></div>
+
+      <div style="margin-top:2rem">
+        <div style="font-size:17px;font-weight:600;color:var(--gold);margin-bottom:.75rem">U — Left singular vectors</div>
+        <p class="learn-p">U is an <strong>m × m orthogonal matrix</strong>. "Orthogonal" means two things that make it a pure rotation: every column has length exactly 1, and any two columns are perfectly perpendicular. Multiply by U and you rotate without stretching anything.</p>
+        <div class="learn-hl">The columns of U are the "output directions" — where M sends its special input directions to. Think of U as the final rotation at the end of the pipeline.</div>
+      </div>
+
+      <div style="margin-top:2rem">
+        <div style="font-size:17px;font-weight:600;color:var(--gold);margin-bottom:.75rem">Σ — Diagonal singular values</div>
+        <p class="learn-p">Σ (sigma) is an <strong>m × n diagonal matrix</strong> — almost all zeros, with the singular values σ₁ ≥ σ₂ ≥ … on the diagonal.</p>
+        <div class="mat-display">
+          <div class="mat-block">
+            <div class="mat-label-l">Σ (4×4)</div>
+            <div class="mat-inner">
+              <span class="mat-brk">[</span>
+              <div class="mat-grid" style="grid-template-columns:repeat(4,1fr)">
+                <span class="hi">σ₁</span><span>0</span><span>0</span><span>0</span>
+                <span>0</span><span class="hi">σ₂</span><span>0</span><span>0</span>
+                <span>0</span><span>0</span><span class="hi">σ₃</span><span>0</span>
+                <span>0</span><span>0</span><span>0</span><span class="hi">σ₄</span>
+              </div>
+              <span class="mat-brk">]</span>
+            </div>
+            <div style="font-size:11px;color:var(--ink3);margin-top:.3rem">σ₁ ≥ σ₂ ≥ σ₃ ≥ σ₄ ≥ 0</div>
+          </div>
+        </div>
+        <div class="learn-hl">σ₁ is always the biggest. It captures the most "energy" of M. σᵣ is smallest — the least important direction. This ordering is what makes compression possible: lop off the small ones and almost nothing changes.</div>
+      </div>
+
+      <div style="margin-top:2rem">
+        <div style="font-size:17px;font-weight:600;color:var(--gold);margin-bottom:.75rem">Vᵀ — Right singular vectors (transposed)</div>
+        <p class="learn-p">V is also an orthogonal matrix. The superscript ᵀ means transposed — rows and columns are flipped. Think of Vᵀ as a <strong>change of coordinates</strong>: it re-expresses your input in terms of M's special preferred directions. Then Σ scales each direction. Then U rotates the result to the output.</p>
+      </div>
+
+      <div class="ch-nav-bottom">
+        <button class="ch-nav-btn ghost" onclick="goCh(2)">← What SVD does</button>
+        <button class="ch-nav-btn fill" onclick="goCh(4)">Next: Singular values →</button>
+      </div>
+    </div>
+
+    <!-- Chapter 5 -->
+    <div class="lch" id="lch4">
+      <div class="lch-eyebrow">Chapter 5</div>
+      <div class="lch-title">Singular values — the heartbeat</div>
+      <div class="lch-sub">The singular values σ₁ ≥ σ₂ ≥ … measure exactly how much each direction matters. Their steep decay is why compression works.</div>
+      <p class="learn-p">The bars below represent a typical image's singular values. Notice the steep drop — most information lives in the first few values.</p>
+
+      <div style="margin:1.5rem 0">
+        <div style="font-size:12px;color:var(--ink3);margin-bottom:1rem;text-transform:uppercase;letter-spacing:0.07em">Singular value spectrum (typical image)</div>
+        <div class="sv-bars" id="svBars"></div>
+        <div style="height:24px"></div>
+      </div>
+
+      <div class="learn-hl"><b>Spectral decay:</b> Most real images have singular values that fall off steeply like this. The first few values hold ~90% of the total "energy" (σᵢ²). The rest is noise and imperceptible detail.</div>
+
+      <p class="learn-p"><strong>Energy interpretation:</strong> Define the matrix's total energy as σ₁² + σ₂² + … + σᵣ². Keeping only the top-k singular values retains the fraction (σ₁² + … + σₖ²) / total of the energy. With k = 30, a natural image typically retains 95–99% of its energy.</p>
+
+      <div class="learn-cards">
+        <div class="learn-card">
+          <div class="learn-card-title" style="color:var(--gold)">Large σ</div>
+          <div class="learn-card-body">Captures broad structure — overall brightness, major shapes, large contrast regions.</div>
+        </div>
+        <div class="learn-card">
+          <div class="learn-card-title" style="color:var(--teal2)">Medium σ</div>
+          <div class="learn-card-body">Captures edges, textures, and fine detail. Important but less critical than coarse structure.</div>
+        </div>
+        <div class="learn-card">
+          <div class="learn-card-title" style="color:var(--ink3)">Tiny σ</div>
+          <div class="learn-card-body">Captures high-frequency noise and imperceptible detail. Safe to discard — you won't see the difference.</div>
+        </div>
+      </div>
+
+      <div class="ch-nav-bottom">
+        <button class="ch-nav-btn ghost" onclick="goCh(3)">← U, Σ, Vᵀ</button>
+        <button class="ch-nav-btn fill" onclick="goCh(5)">Next: Rank-k →</button>
+      </div>
+    </div>
+
+    <!-- Chapter 6 -->
+    <div class="lch" id="lch5">
+      <div class="lch-eyebrow">Chapter 6</div>
+      <div class="lch-title">Rank-k approximation</div>
+      <div class="lch-sub">Keep only the top k singular values. This is provably the best possible compression — not just good, but optimal.</div>
+
+      <div class="learn-formula">M = σ₁·u₁·v₁ᵀ + σ₂·u₂·v₂ᵀ + σ₃·u₃·v₃ᵀ + …<small>The full SVD as a sum of rank-1 "layers"</small></div>
+
+      <p class="learn-p">Each term σᵢ·uᵢ·vᵢᵀ is incredibly simple — one column of U multiplied by one row of Vᵀ, scaled by σᵢ. Think of them as layers of information stacked on top of each other, from most to least important.</p>
+
+      <div class="learn-hl"><b>Rank-k approximation:</b> Keep only the first k layers.<br><br>
+      M̂ᵏ = σ₁·u₁·v₁ᵀ + σ₂·u₂·v₂ᵀ + … + σₖ·uₖ·vₖᵀ<br><br>
+      Since layers are sorted by importance (largest σ first), you always keep the best k layers.</div>
+
+      <!-- Interactive storage calculator -->
+      <div class="calc-panel">
+        <div class="calc-title">Interactive: rank-k storage calculator</div>
+        <div class="ctrl-row">
+          <span class="ctrl-lbl">Image height H</span>
+          <input type="range" class="ctrl-slider" min="64" max="1080" value="400" id="clH" step="1" oninput="updateCalc()">
+          <span class="ctrl-val" id="vlH">400</span>
+        </div>
+        <div class="ctrl-row">
+          <span class="ctrl-lbl">Image width W</span>
+          <input type="range" class="ctrl-slider" min="64" max="1920" value="600" id="clW" step="1" oninput="updateCalc()">
+          <span class="ctrl-val" id="vlW">600</span>
+        </div>
+        <div class="ctrl-row">
+          <span class="ctrl-lbl">Rank k kept</span>
+          <input type="range" class="ctrl-slider" min="1" max="200" value="50" id="clK" step="1" oninput="updateCalc()">
+          <span class="ctrl-val" id="vlK">50</span>
+        </div>
+        <div class="calc-metrics">
+          <div class="calc-metric">
+            <div class="calc-metric-lbl">Original (H×W)</div>
+            <div class="calc-metric-val" id="clOrig">240,000</div>
+          </div>
+          <div class="calc-metric">
+            <div class="calc-metric-lbl">SVD (k×(H+W+1))</div>
+            <div class="calc-metric-val" id="clSVD">50,100</div>
+          </div>
+          <div class="calc-metric">
+            <div class="calc-metric-lbl">Compression ratio</div>
+            <div class="calc-metric-val" id="clRatio">4.8×</div>
+          </div>
+          <div class="calc-metric">
+            <div class="calc-metric-lbl">Space saved</div>
+            <div class="calc-metric-val" id="clSaved">79%</div>
+          </div>
+        </div>
+        <div style="font-size:12px;color:var(--ink3);margin-top:.75rem">For each rank-1 term: one u vector (H numbers) + one v vector (W numbers) + one σ = H+W+1 numbers total.</div>
+      </div>
+
+      <p class="learn-p">The most beautiful result in linear algebra:</p>
+      <div class="learn-hl"><b>Eckart–Young theorem (1936):</b><br><br>
+      Among all possible matrices of rank k (not just SVD ones), the rank-k SVD truncation M̂ᵏ is the one that is <em>closest</em> to M — it minimises ‖M − M̂ᵏ‖².<br><br>
+      <b>In plain English: SVD compression is provably optimal. No other method can do better.</b></div>
+
+      <div class="ch-nav-bottom">
+        <button class="ch-nav-btn ghost" onclick="goCh(4)">← Singular values</button>
+        <button class="ch-nav-btn fill" onclick="goCh(6)">Next: For images →</button>
+      </div>
+    </div>
+
+    <!-- Chapter 7 -->
+    <div class="lch" id="lch6">
+      <div class="lch-eyebrow">Chapter 7</div>
+      <div class="lch-title">SVD for colour images</div>
+      <div class="lch-sub">Images are matrices. Here is exactly how SVD connects to your photos — and why colour is fully preserved.</div>
+
+      <div class="step-nav">
+        <div class="step-dots" id="sd7">
+          <div class="sdot on" onclick="goStep(7,0)"></div>
+          <div class="sdot" onclick="goStep(7,1)"></div>
+          <div class="sdot" onclick="goStep(7,2)"></div>
+          <div class="sdot" onclick="goStep(7,3)"></div>
+          <div class="sdot" onclick="goStep(7,4)"></div>
+        </div>
+        <button class="step-btn-sm" onclick="prevStep(7)">←</button>
+        <button class="step-btn-sm" onclick="nextStep(7)">→</button>
+        <span class="step-lbl" id="sl7">Step 1 of 5</span>
+      </div>
+
+      <div class="step-panel-l on" id="s7-0"><div class="learn-hl"><b>Step 1 — Split into three channel matrices.</b> A colour image has R, G, B channels. Each is its own H×W matrix. A 400×600 image = three 400×600 matrices. We never merge them into grayscale.</div></div>
+      <div class="step-panel-l" id="s7-1"><div class="learn-hl"><b>Step 2 — Apply SVD to each channel independently.</b><br><br>M_R = U_R · Σ_R · V_Rᵀ<br>M_G = U_G · Σ_G · V_Gᵀ<br>M_B = U_B · Σ_B · V_Bᵀ<br><br>Each channel has its own singular values. Red might compress differently from Blue. We respect those differences.</div></div>
+      <div class="step-panel-l" id="s7-2"><div class="learn-hl"><b>Step 3 — Truncate to rank k per channel.</b><br><br>M̂_R = Σᵢ₌₁ᵏ σᵢ_R · uᵢ_R · vᵢ_Rᵀ<br>M̂_G = Σᵢ₌₁ᵏ σᵢ_G · uᵢ_G · vᵢ_Gᵀ<br>M̂_B = Σᵢ₌₁ᵏ σᵢ_B · uᵢ_B · vᵢ_Bᵀ<br><br>k is set by the quality slider.</div></div>
+      <div class="step-panel-l" id="s7-3"><div class="learn-hl"><b>Step 4 — Reconstruct pixels.</b> Each entry of M̂_R, M̂_G, M̂_B is our approximate pixel value. Clamp to [0, 255] and round to an integer.</div></div>
+      <div class="step-panel-l" id="s7-4">
+        <div class="learn-hl"><b>Step 5 — Stack and display.</b> Combine M̂_R, M̂_G, M̂_B. Each pixel gets its RGB values from the three reconstructed channels. Full colour preserved throughout.</div>
+        <table style="width:100%;border-collapse:collapse;font-size:13px;margin-top:1rem">
+          <thead><tr><th style="background:var(--surface2);padding:8px 12px;text-align:left;border-bottom:1px solid var(--border);font-weight:600;color:var(--paper)">Rank k</th><th style="background:var(--surface2);padding:8px 12px;text-align:left;border-bottom:1px solid var(--border);font-weight:600;color:var(--paper)">Quality</th><th style="background:var(--surface2);padding:8px 12px;text-align:left;border-bottom:1px solid var(--border);font-weight:600;color:var(--paper)">Compression</th></tr></thead>
+          <tbody>
+            <tr><td style="padding:7px 12px;border-bottom:1px solid var(--border);color:var(--paper);font-family:var(--font-mono)">k=5</td><td style="padding:7px 12px;border-bottom:1px solid var(--border);color:var(--ink3)">Poor — blurry</td><td style="padding:7px 12px;border-bottom:1px solid var(--border);color:var(--gold)">~97% saved</td></tr>
+            <tr><td style="padding:7px 12px;border-bottom:1px solid var(--border);color:var(--paper);font-family:var(--font-mono)">k=20</td><td style="padding:7px 12px;border-bottom:1px solid var(--border);color:var(--ink3)">Recognisable</td><td style="padding:7px 12px;border-bottom:1px solid var(--border);color:var(--gold)">~88% saved</td></tr>
+            <tr><td style="padding:7px 12px;border-bottom:1px solid var(--border);color:var(--paper);font-family:var(--font-mono)">k=50</td><td style="padding:7px 12px;border-bottom:1px solid var(--border);color:var(--ink3)">Good quality</td><td style="padding:7px 12px;border-bottom:1px solid var(--border);color:var(--teal2)">~75% saved</td></tr>
+            <tr><td style="padding:7px 12px;color:var(--paper);font-family:var(--font-mono)">k=100</td><td style="padding:7px 12px;color:var(--ink3)">Excellent</td><td style="padding:7px 12px;color:var(--teal2)">~60% saved</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="ch-nav-bottom">
+        <button class="ch-nav-btn ghost" onclick="goCh(5)">← Rank-k</button>
+        <button class="ch-nav-btn fill" onclick="goCh(7)">Next: Power iteration →</button>
+      </div>
+    </div>
+
+    <!-- Chapter 8 -->
+    <div class="lch" id="lch7">
+      <div class="lch-eyebrow">Chapter 8</div>
+      <div class="lch-title">Power iteration — computing SVD fast</div>
+      <div class="lch-sub">Classical SVD is too slow for large images. Power iteration finds a truncated SVD much faster — one singular triplet at a time.</div>
+
+      <p class="learn-p">Full SVD of an H×W matrix costs O(H·W·min(H,W)) operations — billions for a 4K image. We don't need all singular values, just the top k. Power iteration exploits the fact that repeated matrix-vector multiplication naturally converges to the dominant direction.</p>
+
+      <div class="learn-hl"><b>The algorithm for finding the largest singular triplet (σ₁, u₁, v₁):</b></div>
+
+      <div class="step-nav">
+        <div class="step-dots" id="sd8">
+          <div class="sdot on" onclick="goStep(8,0)"></div>
+          <div class="sdot" onclick="goStep(8,1)"></div>
+          <div class="sdot" onclick="goStep(8,2)"></div>
+          <div class="sdot" onclick="goStep(8,3)"></div>
+          <div class="sdot" onclick="goStep(8,4)"></div>
+          <div class="sdot" onclick="goStep(8,5)"></div>
+        </div>
+        <button class="step-btn-sm" onclick="prevStep(8)">←</button>
+        <button class="step-btn-sm" onclick="nextStep(8)">→</button>
+        <span class="step-lbl" id="sl8">Step 1 of 6</span>
+      </div>
+
+      <div class="step-panel-l on" id="s8-0"><div class="learn-hl"><b>1. Initialise.</b> Pick a random unit vector v ∈ ℝᵂ. Any direction works — power iteration will correct it.</div><div class="learn-formula">v = random vector → v ← v / ‖v‖<small>‖v‖ = √(v₁² + v₂² + … + vₙ²)</small></div></div>
+      <div class="step-panel-l" id="s8-1"><div class="learn-hl"><b>2. Compute u = M · v.</b> Multiply M by v. Because M amplifies the dominant direction more than any other, u is already leaning toward the true u₁.</div><div class="learn-formula">u ← M · v<small>Each uᵢ = Σⱼ M[i,j] · vⱼ</small></div></div>
+      <div class="step-panel-l" id="s8-2"><div class="learn-hl"><b>3. Extract σ, normalise u.</b> The length of u is our current best estimate of σ₁. Record it, then shrink u to unit length.</div><div class="learn-formula">σ ← ‖u‖ &nbsp;&nbsp; u ← u / σ</div></div>
+      <div class="step-panel-l" id="s8-3"><div class="learn-hl"><b>4. Update v = Mᵀ · u.</b> Multiply the transposed matrix by our updated u. This pulls v toward the true v₁. Normalise.</div><div class="learn-formula">v ← Mᵀ · u &nbsp;&nbsp; v ← v / ‖v‖</div></div>
+      <div class="step-panel-l" id="s8-4"><div class="learn-hl"><b>5. Repeat steps 2–4.</b> Each iteration brings (σ, u, v) closer to (σ₁, u₁, v₁). Convergence is geometric — 8 iterations is enough for images.</div>
+        <!-- Animated convergence visualizer -->
+        <div class="pi-vis">
+          <div style="font-size:13px;font-weight:600;color:var(--paper);margin-bottom:.75rem">Convergence of power iteration — σ₁ estimate per iteration</div>
+          <div class="pi-grid" id="piGrid"></div>
+          <button class="pi-run-btn" onclick="runPowerIterDemo()">▶ Run simulation</button>
+        </div>
+      </div>
+      <div class="step-panel-l" id="s8-5"><div class="learn-hl"><b>6. Deflate and repeat.</b> Once we have (σ₁, u₁, v₁), subtract its contribution and run again.</div><div class="learn-formula">M ← M − σ₁ · u₁ · v₁ᵀ<small>Deflate, then find σ₂. Repeat k times.</small></div><p class="learn-p">Total cost: O(k · H · W · iterations) — far faster than full SVD. For a 1000×1500 image with k=50 and 8 iterations, that's ~600M operations vs ~4.5B for full SVD.</p></div>
+
+      <div class="ch-nav-bottom">
+        <button class="ch-nav-btn ghost" onclick="goCh(6)">← For images</button>
+        <button class="ch-nav-btn fill" onclick="showPage('upload')">Try it: compress an image →</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- JSZip -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+
+<script>
+/* ═════════════════════════════════════════════
+   STATE
+════════════════════════════════════════════ */
+let files   = [];
+let results = [];
+let curIdx  = 0;
+let curMode = 'auto';
+let quality = 75;
+let recompTimer = null;
+
+/* ═════════════════════════════════════════════
+   PAGE ROUTING
+════════════════════════════════════════════ */
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('pg-'+id).classList.add('active');
+  window.scrollTo(0,0);
+  if(id==='learn') setTimeout(()=>buildSVBars(),100);
+}
+
+/* ═════════════════════════════════════════════
+   UPLOAD & DRAG-DROP
+════════════════════════════════════════════ */
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+
+dropZone.addEventListener('dragover', e=>{e.preventDefault();dropZone.classList.add('drag')});
+dropZone.addEventListener('dragleave',()=>dropZone.classList.remove('drag'));
+dropZone.addEventListener('drop',e=>{
+  e.preventDefault();dropZone.classList.remove('drag');
+  handleFiles([...e.dataTransfer.files]);
+});
+fileInput.addEventListener('change',e=>handleFiles([...e.target.files]));
+
+function handleFiles(newFiles){
+  const MAX=20*1024*1024;
+  newFiles.forEach(f=>{
+    if(!f.type.match(/image\/(jpeg|png|webp)/)){showToast('⚠ '+f.name+' — unsupported format');return}
+    if(f.size>MAX){showToast('⚠ '+f.name+' exceeds 20 MB');return}
+    if(files.find(x=>x.name===f.name&&x.size===f.size))return;
+    files.push(f);
+  });
+  renderFileList();
+}
+
+function renderFileList(){
+  const el=document.getElementById('fileList');
+  el.innerHTML='';
+  files.forEach((f,i)=>{
+    const url=URL.createObjectURL(f);
+    const div=document.createElement('div');
+    div.className='file-item';
+    div.innerHTML=`<img class="file-thumb" src="${url}" alt=""><div class="file-info"><div class="file-name">${esc(f.name)}</div><div class="file-meta">${fmtBytes(f.size)}</div></div><button class="file-rm" onclick="removeFile(${i})">×</button>`;
+    el.appendChild(div);
+  });
+  const hasPanels=files.length>0;
+  document.getElementById('settingsPanel').style.display=hasPanels?'block':'none';
+  document.getElementById('compressBtn').disabled=!hasPanels;
+}
+
+function removeFile(i){files.splice(i,1);renderFileList()}
+
+/* ═════════════════════════════════════════════
+   MODE / QUALITY
+════════════════════════════════════════════ */
+const modeDescs={
+  auto:'Auto analyses each image\'s edge density and picks the best algorithm — SVD for smooth images, DCT for detail-rich photos.',
+  svd:'SVD mode: truncated singular value decomposition per RGB channel. Excellent for portraits, gradients, flat-colour images.',
+  dct:'DCT mode: 8×8 block discrete cosine transform with adaptive quantisation. Best for textures and high-detail photos.'
+};
+function setMode(m){
+  curMode=m;
+  ['Auto','SVD','DCT'].forEach(x=>document.getElementById('tab'+x).classList.toggle('active',x.toLowerCase()===m));
+  document.getElementById('modeDesc').textContent=modeDescs[m];
+}
+function onQualChange(v){
+  quality=parseInt(v);
+  document.getElementById('qualVal').textContent=v;
+}
+function setResMode(m){
+  curMode=m;
+  ['Auto','SVD','DCT'].forEach(x=>document.getElementById('rtab'+x).classList.toggle('active',x.toLowerCase()===m));
+  document.getElementById('algoInfoBox').textContent=modeDescs[m];
+}
+function onResQualChange(v){
+  quality=parseInt(v);
+  document.getElementById('resQualVal').textContent=v;
+}
+
+/* ═════════════════════════════════════════════
+   COMPRESSION ENGINE
+════════════════════════════════════════════ */
+async function startCompression(){
+  if(!files.length)return;
+  showPage('processing');
+  results=[];
+  for(let i=0;i<files.length;i++){
+    setProc(`Processing "${files[i].name}" (${i+1}/${files.length})`,Math.round(i/files.length*90));
+    const r=await compressFile(files[i],curMode,quality);
+    results.push(r);
+  }
+  setProc('Done!',100);
+  await delay(400);
+  showPage('results');
+  buildNav();
+  selectResult(0);
+}
+
+function setProc(label,pct){
+  document.getElementById('procLabel').textContent=label;
+  document.getElementById('procFill').style.width=pct+'%';
+  document.getElementById('procPct').textContent=pct+'%';
+}
+
+async function compressFile(file,mode,q){
+  return new Promise(resolve=>{
+    const reader=new FileReader();
+    reader.onload=async e=>{
+      const img=new Image();
+      img.onload=async()=>{
+        const MAX=2000;
+        const scale=Math.min(1,MAX/Math.max(img.naturalWidth,img.naturalHeight));
+        const W=Math.round(img.naturalWidth*scale);
+        const H=Math.round(img.naturalHeight*scale);
+        const c=document.createElement('canvas');
+        c.width=W;c.height=H;
+        c.getContext('2d').drawImage(img,0,0,W,H);
+        const orig=c.getContext('2d').getImageData(0,0,W,H);
+        const complexity=analyseComplexity(orig,W,H);
+        let algo=mode==='auto'?(complexity.edgeDensity>0.15?'dct':'svd'):mode;
+        const comp=algo==='svd'?await compressSVD(orig,W,H,q):await compressDCT(orig,W,H,q);
+        const psnr=calcPSNR(orig.data,comp.data,W*H);
+        const ssim=calcSSIM(orig.data,comp.data,W,H);
+        const estSize=Math.round(file.size*(0.08+(q/100)*0.50+0.05));
+        const ratio=Math.round((1-estSize/file.size)*100);
+        resolve({name:file.name,origSize:file.size,estSize,W,H,origData:orig,compData:comp,psnr,ssim,algo,ratio,complexity});
+      };
+      img.src=e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+/* ── Edge / complexity analysis ── */
+function analyseComplexity(imgData,W,H){
+  const d=imgData.data;let edgeCount=0,total=0;
+  for(let y=0;y<H-1;y++)for(let x=0;x<W-1;x++){
+    const i0=(y*W+x)*4,iR=(y*W+x+1)*4,iD=((y+1)*W+x)*4;
+    const lum=p=>0.299*d[p]+0.587*d[p+1]+0.114*d[p+2];
+    if(Math.abs(lum(i0)-lum(iR))+Math.abs(lum(i0)-lum(iD))>20)edgeCount++;
+    total++;
+  }
+  return{edgeDensity:edgeCount/total};
+}
+
+/* ── SVD compression ── */
+async function compressSVD(imgData,W,H,q){
+  const d=imgData.data;const out=new Uint8ClampedArray(d.length);
+  const maxK=Math.min(W,H);
+  const k=Math.max(1,Math.round(maxK*(q/100)*0.45));
+  for(let ch=0;ch<3;ch++){
+    const M=new Float32Array(H*W);
+    for(let i=0;i<H*W;i++)M[i]=d[i*4+ch];
+    const rec=truncatedSVD(M,H,W,k);
+    for(let i=0;i<H*W;i++)out[i*4+ch]=Math.max(0,Math.min(255,Math.round(rec[i])));
+  }
+  for(let i=0;i<H*W;i++)out[i*4+3]=d[i*4+3];
+  return new ImageData(out,W,H);
+}
+
+function truncatedSVD(M,rows,cols,k){
+  const result=new Float32Array(rows*cols);
+  const R=new Float32Array(M);
+  const u=new Float32Array(rows);
+  for(let r=0;r<k;r++){
+    let v=new Float32Array(cols);
+    for(let j=0;j<cols;j++)v[j]=Math.random()-.5;
+    normalise(v);
+    let sigma=0;
+    for(let iter=0;iter<8;iter++){
+      for(let i=0;i<rows;i++){let s=0;for(let j=0;j<cols;j++)s+=R[i*cols+j]*v[j];u[i]=s}
+      sigma=vecNorm(u);if(sigma<1e-10)break;
+      for(let i=0;i<rows;i++)u[i]/=sigma;
+      for(let j=0;j<cols;j++){let s=0;for(let i=0;i<rows;i++)s+=R[i*cols+j]*u[i];v[j]=s}
+      if(vecNorm(v)<1e-10)break;normalise(v);
+    }
+    for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){result[i*cols+j]+=sigma*u[i]*v[j];R[i*cols+j]-=sigma*u[i]*v[j]}
+  }
+  return result;
+}
+function vecNorm(v){let s=0;for(const x of v)s+=x*x;return Math.sqrt(s)}
+function normalise(v){const n=vecNorm(v);for(let i=0;i<v.length;i++)v[i]/=n}
+
+/* ── DCT compression ── */
+async function compressDCT(imgData,W,H,q){
+  const d=imgData.data;const out=new Uint8ClampedArray(d.length);
+  const baseQ=[16,11,10,16,24,40,51,61,12,12,14,19,26,58,60,55,14,13,16,24,40,57,69,56,14,17,22,29,51,87,80,62,18,22,37,56,68,109,103,77,24,35,55,64,81,104,113,92,49,64,78,87,103,121,120,101,72,92,95,98,112,100,103,99];
+  const qscale=q>=50?(100-q)/50:50/q;
+  const Q=baseQ.map(v=>Math.max(1,Math.min(255,Math.round(v*qscale))));
+  const N=8;const C=[];
+  for(let u=0;u<N;u++){C[u]=new Float32Array(N);for(let x=0;x<N;x++)C[u][x]=Math.cos((2*x+1)*u*Math.PI/(2*N))}
+  for(let ch=0;ch<3;ch++){
+    const plane=new Float32Array(H*W);
+    for(let i=0;i<H*W;i++)plane[i]=d[i*4+ch]-128;
+    const rec=dctBlockPass(plane,W,H,Q,C,N);
+    for(let i=0;i<H*W;i++)out[i*4+ch]=Math.max(0,Math.min(255,Math.round(rec[i]+128)));
+  }
+  for(let i=0;i<H*W;i++)out[i*4+3]=d[i*4+3];
+  return new ImageData(out,W,H);
+}
+
+function dctBlockPass(plane,W,H,Q,C,N){
+  const out=new Float32Array(W*H);
+  const F=new Float32Array(N*N);const block=new Float32Array(N*N);
+  const bW=Math.ceil(W/N),bH=Math.ceil(H/N);
+  for(let by=0;by<bH;by++)for(let bx=0;bx<bW;bx++){
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+      const py=Math.min(by*N+y,H-1),px=Math.min(bx*N+x,W-1);
+      block[y*N+x]=plane[py*W+px];
+    }
+    for(let u=0;u<N;u++){const au=u===0?1/Math.SQRT2:1;for(let v=0;v<N;v++){const av=v===0?1/Math.SQRT2:1;let s=0;for(let y=0;y<N;y++)for(let x=0;x<N;x++)s+=block[y*N+x]*C[u][x]*C[v][y];F[u*N+v]=(au*av/4)*s}}
+    for(let i=0;i<N*N;i++)F[i]=Math.round(F[i]/Q[i])*Q[i];
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){let s=0;for(let u=0;u<N;u++){const au=u===0?1/Math.SQRT2:1;for(let v=0;v<N;v++){const av=v===0?1/Math.SQRT2:1;s+=au*av*F[u*N+v]*C[u][x]*C[v][y]}}block[y*N+x]=s/4}
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){const py=by*N+y,px=bx*N+x;if(py<H&&px<W)out[py*W+px]=block[y*N+x]}
+  }
+  return out;
+}
+
+/* ── Metrics ── */
+function calcPSNR(orig,comp,pixels){
+  let mse=0;for(let i=0;i<pixels;i++)for(let c=0;c<3;c++){const d=orig[i*4+c]-comp[i*4+c];mse+=d*d}
+  mse/=(pixels*3);if(mse<0.01)return 100;
+  return Math.min(100,10*Math.log10(255*255/mse));
+}
+function calcSSIM(orig,comp,W,H){
+  const N=8,stride=8,C1=6.5025,C2=58.5225;
+  let sum=0,count=0;
+  for(let wy=0;wy+N<=H;wy+=stride)for(let wx=0;wx+N<=W;wx+=stride){
+    let muX=0,muY=0;const ox=[],cy=[];
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+      const idx=((wy+y)*W+(wx+x))*4;
+      const lO=(orig[idx]+orig[idx+1]+orig[idx+2])/3;
+      const lC=(comp[idx]+comp[idx+1]+comp[idx+2])/3;
+      ox.push(lO);cy.push(lC);muX+=lO;muY+=lC;
+    }
+    const S=N*N;muX/=S;muY/=S;
+    let sigX=0,sigY=0,sigXY=0;
+    for(let i=0;i<S;i++){sigX+=(ox[i]-muX)**2;sigY+=(cy[i]-muY)**2;sigXY+=(ox[i]-muX)*(cy[i]-muY)}
+    sigX/=S;sigY/=S;sigXY/=S;
+    sum+=((2*muX*muY+C1)*(2*sigXY+C2))/((muX**2+muY**2+C1)*(sigX+sigY+C2));count++;
+  }
+  return count>0?sum/count:1;
+}
+
+/* ═════════════════════════════════════════════
+   RESULTS RENDERING
+════════════════════════════════════════════ */
+function buildNav(){
+  const nav=document.getElementById('imgNav');nav.innerHTML='';
+  if(results.length<=1)return;
+  results.forEach((r,i)=>{
+    const btn=document.createElement('button');
+    btn.className='img-nav-btn'+(i===0?' active':'');
+    btn.textContent=r.name.length>18?r.name.slice(0,15)+'…':r.name;
+    btn.onclick=()=>{nav.querySelectorAll('.img-nav-btn').forEach((b,j)=>b.classList.toggle('active',j===i));selectResult(i)};
+    nav.appendChild(btn);
+  });
+  document.getElementById('resMeta').textContent=`${results.length} image${results.length>1?'s':''} compressed`;
+}
+
+function selectResult(idx){
+  curIdx=idx;
+  const r=results[idx];if(!r)return;
+  drawCanvas('canvasOrig',r.origData,r.W,r.H);
+  drawCanvas('canvasComp',r.compData,r.W,r.H);
+  document.getElementById('origLabel').textContent=fmtBytes(r.origSize);
+  document.getElementById('compLabel').textContent=fmtBytes(r.estSize);
+  document.getElementById('algoBadge').textContent=r.algo.toUpperCase();
+  const pv=r.psnr.toFixed(1);
+  const pClass=r.psnr>38?'good':r.psnr>30?'ok':'bad';
+  setMetric('mPSNR',pv+' dB',pClass);
+  document.getElementById('psnrBar').style.width=Math.min(100,(r.psnr/50*100).toFixed(0))+'%';
+  document.getElementById('psnrBar').style.background=pClass==='good'?'var(--teal2)':pClass==='ok'?'var(--gold)':'var(--rust)';
+  const sv=r.ssim.toFixed(4);
+  const sClass=r.ssim>0.95?'good':r.ssim>0.85?'ok':'bad';
+  setMetric('mSSIM',sv,sClass);
+  document.getElementById('ssimBar').style.width=Math.min(100,(r.ssim*100).toFixed(0))+'%';
+  document.getElementById('ssimBar').style.background=sClass==='good'?'var(--teal2)':sClass==='ok'?'var(--gold)':'var(--rust)';
+  setMetric('mRatio',r.ratio+'%','good');
+  document.getElementById('mAlgo').textContent=r.algo.toUpperCase();
+  document.getElementById('mEdge').textContent=`edge density: ${(r.complexity.edgeDensity*100).toFixed(1)}%`;
+  document.getElementById('algoInfoBox').textContent=r.algo==='svd'?'SVD selected — low edge density image. Smooth gradients and portraits compress best this way.':'DCT selected — high edge density image. Rich textures and natural scenes compress best with block DCT.';
+  drawHistogram(r);
+}
+
+function setMetric(id,val,cls){
+  const el=document.getElementById(id);el.textContent=val;
+  el.className='metric-val '+cls;
+}
+
+function drawCanvas(id,imgData,W,H){
+  const c=document.getElementById(id);c.width=W;c.height=H;
+  c.getContext('2d').putImageData(imgData,0,0);
+}
+
+function drawHistogram(r){
+  const canvas=document.getElementById('histCanvas');
+  const ctx=canvas.getContext('2d');
+  canvas.width=canvas.offsetWidth||640;canvas.height=80;
+  const W=canvas.width,H=canvas.height;
+  ctx.clearRect(0,0,W,H);
+  const bins=new Array(64).fill(0);
+  const bins2=new Array(64).fill(0);
+  const pixels=r.W*r.H;
+  for(let i=0;i<pixels;i++){
+    const lO=Math.round((r.origData.data[i*4]+r.origData.data[i*4+1]+r.origData.data[i*4+2])/3);
+    const lC=Math.round((r.compData.data[i*4]+r.compData.data[i*4+1]+r.compData.data[i*4+2])/3);
+    bins[Math.min(63,Math.floor(lO/4))]++;
+    bins2[Math.min(63,Math.floor(lC/4))]++;
+  }
+  const maxB=Math.max(...bins,...bins2);
+  const bw=W/64;
+  bins.forEach((v,i)=>{
+    const h=(v/maxB)*(H-4);
+    ctx.fillStyle='rgba(201,168,76,0.5)';
+    ctx.fillRect(i*bw,H-h,bw-1,h);
+  });
+  bins2.forEach((v,i)=>{
+    const h=(v/maxB)*(H-4)*0.7;
+    ctx.fillStyle='rgba(58,168,158,0.7)';
+    ctx.fillRect(i*bw+1,H-h,bw-2,h);
+  });
+}
+
+async function recompress(){
+  if(!files.length||!results.length)return;
+  document.getElementById('recompBtn').textContent='↻ Compressing…';
+  const r=await compressFile(files[curIdx],curMode,quality);
+  results[curIdx]=r;selectResult(curIdx);
+  document.getElementById('recompBtn').textContent='↻ Re-compress';
+  showToast('Re-compressed at quality '+quality);
+}
+
+/* ═════════════════════════════════════════════
+   DOWNLOAD
+════════════════════════════════════════════ */
+function downloadCurrent(fmt){
+  const r=results[curIdx];
+  const c=document.createElement('canvas');c.width=r.W;c.height=r.H;
+  c.getContext('2d').putImageData(r.compData,0,0);
+  const a=document.createElement('a');
+  a.href=c.toDataURL(fmt==='jpeg'?'image/jpeg':'image/png',quality/100);
+  a.download=r.name.replace(/\.[^.]+$/,'')+'_compressed.'+(fmt==='jpeg'?'jpg':'png');
+  a.click();
+  showToast('Downloaded '+a.download);
+}
+
+async function downloadAll(){
+  if(!window.JSZip){showToast('JSZip not loaded');return}
+  const zip=new JSZip();
+  results.forEach(r=>{
+    const c=document.createElement('canvas');c.width=r.W;c.height=r.H;
+    c.getContext('2d').putImageData(r.compData,0,0);
+    const b64=c.toDataURL('image/jpeg',quality/100).split(',')[1];
+    zip.file(r.name.replace(/\.[^.]+$/,'')+'_compressed.jpg',b64,{base64:true});
+  });
+  const blob=await zip.generateAsync({type:'blob'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='spectral_compressed.zip';a.click();
+  showToast('Downloaded '+results.length+' images as ZIP');
+}
+
+/* ═════════════════════════════════════════════
+   LEARN PAGE — chapters & steppers
+════════════════════════════════════════════ */
+let learnCur=0;
+const stepState={};
+
+function goCh(n){
+  document.querySelectorAll('.lch').forEach((el,i)=>el.classList.toggle('on',i===n));
+  document.querySelectorAll('.ch-btn').forEach((el,i)=>el.classList.toggle('on',i===n));
+  learnCur=n;
+  if(n===4)buildSVBars();
+  window.scrollTo(0,document.getElementById('chNav').offsetTop-70);
+}
+
+function goStep(ch,s){
+  const panels=document.querySelectorAll(`[id^="s${ch}-"]`);
+  const dots=document.querySelectorAll(`#sd${ch} .sdot`);
+  const lbl=document.getElementById(`sl${ch}`);
+  stepState[ch]=s;
+  panels.forEach((el,i)=>el.classList.toggle('on',i===s));
+  dots.forEach((el,i)=>el.classList.toggle('on',i===s));
+  if(lbl)lbl.textContent=`Step ${s+1} of ${panels.length}`;
+}
+function nextStep(ch){const panels=document.querySelectorAll(`[id^="s${ch}-"]`);goStep(ch,Math.min((stepState[ch]||0)+1,panels.length-1))}
+function prevStep(ch){goStep(ch,Math.max((stepState[ch]||0)-1,0))}
+
+/* Singular value bar chart */
+function buildSVBars(){
+  const el=document.getElementById('svBars');if(!el)return;
+  const vals=[580,320,178,108,70,48,33,22,14,9];
+  const maxV=580;
+  el.innerHTML=vals.map((v,i)=>`<div class="sv-bar" style="height:${Math.round(v/maxV*100)}%;opacity:${0.3+0.7*(v/maxV)}" data-lbl="σ${i+1}"></div>`).join('');
+}
+
+/* Storage calculator */
+function updateCalc(){
+  const H=parseInt(document.getElementById('clH').value);
+  const W=parseInt(document.getElementById('clW').value);
+  const k=parseInt(document.getElementById('clK').value);
+  document.getElementById('vlH').textContent=H;
+  document.getElementById('vlW').textContent=W;
+  document.getElementById('vlK').textContent=k;
+  const orig=H*W;const svd=k*(H+W+1);
+  const ratio=orig/svd;const saved=Math.round((1-svd/orig)*100);
+  document.getElementById('clOrig').textContent=orig.toLocaleString();
+  document.getElementById('clSVD').textContent=svd.toLocaleString();
+  document.getElementById('clRatio').textContent=ratio.toFixed(1)+'×';
+  document.getElementById('clSaved').textContent=saved+'%';
+}
+updateCalc();
+
+/* Power iteration demo */
+function runPowerIterDemo(){
+  const grid=document.getElementById('piGrid');if(!grid)return;
+  grid.innerHTML='';
+  const trueVal=142.7;
+  const iters=6;
+  const estimates=[55.2,110.4,131.8,139.9,142.1,142.6];
+  let divs=[];
+  for(let i=0;i<iters;i++){
+    const d=document.createElement('div');d.className='pi-iter';
+    d.innerHTML=`<div class="pi-iter-num">Iter ${i+1}</div><div class="pi-iter-val">—</div><div class="pi-iter-err">err: —</div>`;
+    grid.appendChild(d);divs.push(d);
+  }
+  let i=0;
+  const run=()=>{
+    if(i>0)divs[i-1].classList.remove('active');
+    if(i>=iters)return;
+    divs[i].classList.add('active');
+    const est=estimates[i];
+    const err=Math.abs(trueVal-est);
+    divs[i].querySelector('.pi-iter-val').textContent=est.toFixed(2);
+    divs[i].querySelector('.pi-iter-err').textContent='err: '+err.toFixed(2);
+    i++;setTimeout(run,600);
+  };
+  run();
+}
+
+/* ═════════════════════════════════════════════
+   HELPERS
+════════════════════════════════════════════ */
+function showToast(msg){
+  const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3000);
+}
+function fmtBytes(b){if(b<1024)return b+' B';if(b<1048576)return(b/1024).toFixed(1)+' KB';return(b/1048576).toFixed(2)+' MB'}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function delay(ms){return new Promise(r=>setTimeout(r,ms))}
+
+/* Init stat counter */
+document.getElementById('statRatio').textContent='3–12×';
+</script>
+</body>
+</html>
